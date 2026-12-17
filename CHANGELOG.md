@@ -1,0 +1,17 @@
+# Changelog
+
+## 1.1.0
+
+- Map vote: in the shop and the truck, players vote for the next map in chat
+  (`vote 2` or `vote manor`). The ballot and votes show on the truck screen.
+
+## 1.0.0
+
+- Shared health: health packs heal every living teammate.
+- Shared upgrades: upgrades apply to the whole team, including late joiners.
+- Late joining: players can join a run in progress while the team is in the shop.
+- Mission retry: a team wipe restarts the mission instead of ending the run.
+- Valuable safety net: spawns valuables when too few are left to finish a mission.
+- Shop prices: configurable upgrade and health pack prices.
+- Host-only test commands (`/tweaks`) for trying features out, off by default.
+- Options reload live when the config file is saved.

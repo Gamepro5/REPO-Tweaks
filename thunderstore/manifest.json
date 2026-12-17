@@ -1,0 +1,9 @@
+{
+    "name": "REPOTweaks",
+    "version_number": "1.1.0",
+    "website_url": "https://github.com/Gamepro5/REPO-Tweaks",
+    "description": "Host-only co-op tweaks: team-wide healing and upgrades, late joining, mission retry, valuable safety net, map voting, configurable prices.",
+    "dependencies": [
+        "BepInEx-BepInExPack-5.4.2305"
+    ]
+}

@@ -1,0 +1,7 @@
+<Project>
+  <!-- Copy to local.props (gitignored) and point it at your R.E.P.O. install
+       if it is not in the default Steam library. -->
+  <PropertyGroup>
+    <REPODir>D:\SteamLibrary\steamapps\common\REPO</REPODir>
+  </PropertyGroup>
+</Project>

@@ -1,0 +1,93 @@
+name: Release
+
+# Publishes a GitHub release when a version tag is pushed:
+#
+#   git tag 1.1.0 && git push origin 1.1.0
+#
+# GitHub's runners have no copy of R.E.P.O. to compile against, so this does
+# not build. It packages the DLL committed in prebuilt/, which every local
+# Release build refreshes (see REPOTweaks.csproj). Before publishing it checks
+# that the tag, the Thunderstore manifest, the plugin's version, the committed
+# DLL and the changelog all name the same version, so a DLL left over from an
+# older build cannot go out under a new number.
+#
+# The zip has the Thunderstore layout (DLL, manifest.json, icon.png, README,
+# CHANGELOG), which Modifile, r2modman and Gale all install as is.
+
+on:
+  push:
+    tags:
+      - 'v[0-9]*'
+      - '[0-9]*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Publish
+    # Windows, to read the DLL's assembly version with .NET itself.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check that every version agrees
+        id: version
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = '${{ github.ref_name }}'
+          $version = $tag.TrimStart('v')
+
+          $manifest = (Get-Content thunderstore/manifest.json -Raw | ConvertFrom-Json).version_number
+          $plugin = [regex]::Match((Get-Content REPOTweaks/Plugin.cs -Raw), 'Version\s*=\s*"([^"]+)"').Groups[1].Value
+          $project = [regex]::Match((Get-Content REPOTweaks/REPOTweaks.csproj -Raw), '<Version>([^<]+)</Version>').Groups[1].Value
+          $v = [Reflection.AssemblyName]::GetAssemblyName((Resolve-Path prebuilt/REPOTweaks.dll)).Version
+          $dll = '{0}.{1}.{2}' -f $v.Major, $v.Minor, $v.Build
+
+          $found = [ordered]@{
+            'tag' = $version
+            'thunderstore/manifest.json' = $manifest
+            'REPOTweaks/Plugin.cs' = $plugin
+            'REPOTweaks/REPOTweaks.csproj' = $project
+            'prebuilt/REPOTweaks.dll (rebuild in Release and commit it)' = $dll
+          }
+          $found.GetEnumerator() | ForEach-Object { '{0,-60} {1}' -f $_.Key, $_.Value }
+          $wrong = $found.GetEnumerator() | Where-Object { $_.Value -ne $version }
+          if ($wrong) { throw "Not every version is $version; see the list above." }
+
+          $changelog = Get-Content CHANGELOG.md -Raw
+          $section = [regex]::Match($changelog, "(?ms)^## $([regex]::Escape($version))\s*\r?\n(.*?)(?=^## |\z)")
+          if (-not $section.Success) { throw "CHANGELOG.md has no '## $version' section." }
+          $section.Groups[1].Value.Trim() | Out-File -Encoding utf8 notes.md
+
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = '${{ steps.version.outputs.version }}'
+          New-Item -ItemType Directory -Force stage, dist | Out-Null
+          Copy-Item prebuilt/REPOTweaks.dll, thunderstore/manifest.json, thunderstore/icon.png, README.md, CHANGELOG.md stage/
+          Compress-Archive -Path stage/* -DestinationPath "dist/Gamepro5-REPOTweaks-$version.zip"
+          Get-ChildItem dist | ForEach-Object {
+            '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          } | Out-File -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+
+      - name: Publish the release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = '${{ github.ref_name }}'
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            # Re-running for the same tag replaces the files.
+            gh release upload $tag (Get-ChildItem dist).FullName --clobber
+          } else {
+            gh release create $tag (Get-ChildItem dist).FullName --title $tag --notes-file notes.md
+          }
+          if ($LASTEXITCODE -ne 0) { throw "gh failed" }

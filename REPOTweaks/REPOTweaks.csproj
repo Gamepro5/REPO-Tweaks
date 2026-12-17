@@ -1,0 +1,88 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>REPOTweaks</AssemblyName>
+    <RootNamespace>REPOTweaks</RootNamespace>
+    <Version>1.1.0</Version>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <!-- Required by the publicizer so private game members can be used directly. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <DebugType>none</DebugType>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <!-- Game location: override in ../local.props (see local.props.example). -->
+  <Import Project="..\local.props" Condition="Exists('..\local.props')" />
+  <PropertyGroup>
+    <REPODir Condition="'$(REPODir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\REPO</REPODir>
+    <ManagedDir>$(REPODir)\REPO_Data\Managed</ManagedDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="BepInEx.Core" Version="5.4.21" PrivateAssets="all" />
+    <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp" Publicize="true">
+      <HintPath>$(ManagedDir)\Assembly-CSharp.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PhotonUnityNetworking" Publicize="true">
+      <HintPath>$(ManagedDir)\PhotonUnityNetworking.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="PhotonRealtime">
+      <HintPath>$(ManagedDir)\PhotonRealtime.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Photon3Unity3D">
+      <HintPath>$(ManagedDir)\Photon3Unity3D.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="Facepunch.Steamworks.Win64">
+      <HintPath>$(ManagedDir)\Facepunch.Steamworks.Win64.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine">
+      <HintPath>$(ManagedDir)\UnityEngine.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.CoreModule">
+      <HintPath>$(ManagedDir)\UnityEngine.CoreModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="UnityEngine.PhysicsModule">
+      <HintPath>$(ManagedDir)\UnityEngine.PhysicsModule.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+  <!-- GitHub Actions has no copy of the game to compile against, so the release
+       workflow publishes the DLL committed in ../prebuilt. Every Release build
+       refreshes it: build, commit, then tag. -->
+  <Target Name="CopyPrebuilt" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)\..\prebuilt\" />
+  </Target>
+
+  <!-- After a Release build, lay out a Thunderstore-style package and zip it
+       into ../dist so any mod manager (modifile, r2modman, Gale) can import it. -->
+  <Target Name="PackageThunderstore" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <PkgRoot>$(MSBuildProjectDirectory)\..\</PkgRoot>
+      <PkgStage>$(PkgRoot)dist\stage\</PkgStage>
+      <PkgZip>$(PkgRoot)dist\Gamepro5-REPOTweaks-$(Version).zip</PkgZip>
+    </PropertyGroup>
+    <RemoveDir Directories="$(PkgStage)" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(PkgStage)" />
+    <Copy SourceFiles="$(PkgRoot)thunderstore\manifest.json;$(PkgRoot)thunderstore\icon.png;$(PkgRoot)README.md;$(PkgRoot)CHANGELOG.md" DestinationFolder="$(PkgStage)" />
+    <Delete Files="$(PkgZip)" />
+    <ZipDirectory SourceDirectory="$(PkgStage)" DestinationFile="$(PkgZip)" Overwrite="true" />
+    <RemoveDir Directories="$(PkgStage)" />
+    <Message Importance="high" Text="Package: $(PkgZip)" />
+  </Target>
+
+</Project>
