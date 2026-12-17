@@ -71,10 +71,13 @@ jobs:
           New-Item -ItemType Directory -Force stage, dist | Out-Null
           Copy-Item prebuilt/REPOTweaks.dll, thunderstore/manifest.json, thunderstore/icon.png, README.md, CHANGELOG.md stage/
           Compress-Archive -Path stage/* -DestinationPath "dist/Gamepro5-REPOTweaks-$version.zip"
-          Get-ChildItem dist | ForEach-Object {
+          # Listed and hashed before the sums file exists, so it never hashes
+          # itself while open for writing.
+          $sums = @(Get-ChildItem dist -Filter *.zip | ForEach-Object {
             '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
-          } | Out-File -Encoding ascii dist/SHA256SUMS.txt
-          Get-Content dist/SHA256SUMS.txt
+          })
+          $sums | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          $sums
 
       - name: Publish the release
         shell: pwsh
