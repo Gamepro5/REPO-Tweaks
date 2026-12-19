@@ -23,6 +23,7 @@ namespace REPOTweaks
         private static float nextCheck;
         private static float cooldownUntil;
         private static int shortStreak;
+        private static bool loggedShortThisLevel;
         private static LevelGenerator trackedLevel;
 
         internal static void Tick()
@@ -75,13 +76,17 @@ namespace REPOTweaks
             LevelGenerator generator = LevelGenerator.Instance;
             RoundDirector round = RoundDirector.instance;
             if (!generator || !generator.Generated || !round) return;
-            if (!GameDirector.instance || GameDirector.instance.currentState != GameDirector.gameState.Main) return;
+            // GameDirector's state is per machine: it is Death while the host is
+            // dead and spectating, and the mission goes on for everyone else.
+            GameDirector.gameState state = GameDirector.instance ? GameDirector.instance.currentState : GameDirector.gameState.Load;
+            if (state != GameDirector.gameState.Main && state != GameDirector.gameState.Death) return;
             if (RunManager.instance.allPlayersDead) return;
 
             if (trackedLevel != generator)
             {
                 trackedLevel = generator;
                 shortStreak = 0;
+                loggedShortThisLevel = false;
                 // Let the level settle before the first count.
                 cooldownUntil = Time.time + 15f;
             }
@@ -101,6 +106,12 @@ namespace REPOTweaks
             {
                 shortStreak = 0;
                 return;
+            }
+
+            if (!loggedShortThisLevel)
+            {
+                loggedShortThisLevel = true;
+                Plugin.Log.LogInfo($"Valuable safety net: ${available:0} left but ${needed:0} still needed; topping up if it stays short.");
             }
 
             // Ask twice in a row before acting, to step over one-frame blips.
@@ -215,7 +226,8 @@ namespace REPOTweaks
             if (distance <= 0f) return false;
             foreach (PlayerAvatar player in SemiFunc.PlayerGetList())
             {
-                if (player && Vector3.Distance(player.transform.position, position) < distance) return true;
+                // A dead player's avatar stays where they died; nobody is there to see a spawn.
+                if (player && !player.isDisabled && Vector3.Distance(player.transform.position, position) < distance) return true;
             }
             return false;
         }

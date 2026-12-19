@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.0
+
+- Player health: dead players come back with 25 health instead of 1
+  (`RespawnHealth`), and an optional full heal at the start of every mission
+  (`FullHealAtMissionStart`, off by default).
+- Valuable safety net: now also works while the host is dead and spectating;
+  before, it stopped until the host was revived.
+
 ## 1.1.0
 
 - Map vote: in the shop and the truck, players vote for the next map in chat

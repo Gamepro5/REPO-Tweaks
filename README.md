@@ -41,6 +41,10 @@ Each feature can be turned on or off on its own.
    `vote random` takes your vote back. The most-voted map is played next; ties
    are broken at random, and with no votes the map is random as usual. Each
    player's latest vote counts. Multiplayer only, since singleplayer has no chat.
+8. **Player health.** Dead players come back with 25 health instead of 1,
+   whether revived during a mission or brought back at the next level (the
+   amount can be set). You can also have everyone start each mission at full
+   health; this is off by default.
 
 ## Configuration
 
@@ -72,6 +76,8 @@ you use one.
 | | `HealthPackCostMultiplier` | `1.0` |
 | 7. Testing | `EnableTestCommands` | `false` |
 | 8. Map Vote | `Enabled` | `true` |
+| 9. Player Health | `RespawnHealth` (vanilla = 1) | `25` |
+| | `FullHealAtMissionStart` | `false` |
 
 ## Test commands
 

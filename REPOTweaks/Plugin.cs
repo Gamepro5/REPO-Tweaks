@@ -12,7 +12,7 @@ namespace REPOTweaks
     {
         public const string Guid = "Gamepro5.REPOTweaks";
         public const string Name = "REPOTweaks";
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
 
         internal static ManualLogSource Log;
 

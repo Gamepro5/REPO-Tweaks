@@ -52,6 +52,10 @@ namespace REPOTweaks
         // 8. Map vote
         internal static ConfigEntry<bool> MapVote;
 
+        // 9. Player health
+        internal static ConfigEntry<int> RespawnHealth;
+        internal static ConfigEntry<bool> FullHealAtMissionStart;
+
         internal static void Bind(ConfigFile c)
         {
             const string health = "1. Shared Health";
@@ -81,7 +85,7 @@ namespace REPOTweaks
             MissionRetryRestoreHaul = c.Bind(retry, "RestoreHaulOnRetry", true,
                 "Money extracted during the failed attempt is taken back, so a retry cannot be used to farm cash.");
             MissionRetryRefillHealth = c.Bind(retry, "RefillHealthOnRetry", true,
-                "Everyone starts the retry at full health. When off, dead players come back with 1 HP like in vanilla.");
+                "Everyone starts the retry at full health. When off, dead players come back with RespawnHealth (section 9).");
 
             const string net = "5. Valuable Safety Net";
             ValuableSafetyNet = c.Bind(net, "Enabled", true,
@@ -125,6 +129,14 @@ namespace REPOTweaks
                 "While the team is in the shop or the truck, players vote for the next map in chat (\"vote 2\" or \"vote manor\"). " +
                 "The ballot and the votes are shown on the truck screen. The most-voted map is played next; ties are broken at random, " +
                 "and with no votes the map is random as usual. Multiplayer only, since singleplayer has no chat.");
+
+            const string playerHealth = "9. Player Health";
+            RespawnHealth = c.Bind(playerHealth, "RespawnHealth", 25,
+                new ConfigDescription("Health a dead player comes back with, whether revived during a mission or brought back " +
+                    "at the next level. Capped at the player's max health. Vanilla is 1.",
+                    new AcceptableValueRange<int>(1, 500)));
+            FullHealAtMissionStart = c.Bind(playerHealth, "FullHealAtMissionStart", false,
+                "Everyone starts every mission at full health, including retries.");
 
             DropRetiredSettings(c);
         }
