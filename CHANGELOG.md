@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2.1
+
+- Player health: everyone now starts missions at full health by default. The
+  option is now called `StartMissionsAtFullHealth` (was
+  `FullHealAtMissionStart`), so existing config files pick up the new default.
+- Fixed the full heal, and `RespawnHealth` at the next level, only reaching the
+  host and not the other players.
+
 ## 1.2.0
 
 - Player health: dead players come back with 25 health instead of 1

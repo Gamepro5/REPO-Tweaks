@@ -54,7 +54,7 @@ namespace REPOTweaks
 
         // 9. Player health
         internal static ConfigEntry<int> RespawnHealth;
-        internal static ConfigEntry<bool> FullHealAtMissionStart;
+        internal static ConfigEntry<bool> StartMissionsAtFullHealth;
 
         internal static void Bind(ConfigFile c)
         {
@@ -135,7 +135,9 @@ namespace REPOTweaks
                 new ConfigDescription("Health a dead player comes back with, whether revived during a mission or brought back " +
                     "at the next level. Capped at the player's max health. Vanilla is 1.",
                     new AcceptableValueRange<int>(1, 500)));
-            FullHealAtMissionStart = c.Bind(playerHealth, "FullHealAtMissionStart", false,
+            // Was FullHealAtMissionStart in 1.2.0, off by default. BepInEx keeps the
+            // saved "false" of an existing .cfg, so the new default needs a new name.
+            StartMissionsAtFullHealth = c.Bind(playerHealth, "StartMissionsAtFullHealth", true,
                 "Everyone starts every mission at full health, including retries.");
 
             DropRetiredSettings(c);

@@ -43,8 +43,8 @@ Each feature can be turned on or off on its own.
    player's latest vote counts. Multiplayer only, since singleplayer has no chat.
 8. **Player health.** Dead players come back with 25 health instead of 1,
    whether revived during a mission or brought back at the next level (the
-   amount can be set). You can also have everyone start each mission at full
-   health; this is off by default.
+   amount can be set). Everyone also starts each mission at full health, which
+   can be turned off.
 
 ## Configuration
 
@@ -77,7 +77,7 @@ you use one.
 | 7. Testing | `EnableTestCommands` | `false` |
 | 8. Map Vote | `Enabled` | `true` |
 | 9. Player Health | `RespawnHealth` (vanilla = 1) | `25` |
-| | `FullHealAtMissionStart` | `false` |
+| | `StartMissionsAtFullHealth` | `true` |
 
 ## Test commands
 

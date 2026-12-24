@@ -3,7 +3,7 @@ using HarmonyLib;
 
 namespace REPOTweaks
 {
-    /// <summary>One hook on level changes, shared by mission retry, late join and player health.</summary>
+    /// <summary>One hook on level changes, shared by mission retry and late join.</summary>
     [HarmonyPatch(typeof(RunManager), nameof(RunManager.ChangeLevel))]
     internal static class ChangeLevelPatch
     {
@@ -41,14 +41,6 @@ namespace REPOTweaks
             catch (Exception e)
             {
                 Plugin.Log.LogError($"Mission retry snapshot failed: {e}");
-            }
-            try
-            {
-                PlayerHealthTweaks.AfterChangeLevel();
-            }
-            catch (Exception e)
-            {
-                Plugin.Log.LogError($"Player health on level change failed: {e}");
             }
         }
     }

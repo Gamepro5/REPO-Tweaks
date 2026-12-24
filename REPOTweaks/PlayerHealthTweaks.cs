@@ -16,11 +16,14 @@ namespace REPOTweaks
     /// </summary>
     internal static class PlayerHealthTweaks
     {
-        /// <summary>Called on the host right after RunManager.ChangeLevel has picked the next level.</summary>
-        internal static void AfterChangeLevel()
+        /// <summary>
+        /// Called on the host once the next level is picked, but before the game
+        /// saves and sends its stats (see <see cref="SceneSwitchHealthPatch"/>).
+        /// </summary>
+        internal static void BeforeStatsAreSent()
         {
             StatsManager stats = StatsManager.instance;
-            if (!stats || RunManager.instance.gameOver)
+            if (!stats)
             {
                 return;
             }
@@ -37,14 +40,44 @@ namespace REPOTweaks
                 }
             }
 
-            if (Cfg.FullHealAtMissionStart.Value && SemiFunc.RunIsLevel())
+            if (Cfg.StartMissionsAtFullHealth.Value && SemiFunc.RunIsLevel())
             {
+                int healed = 0;
                 foreach (PlayerAvatar player in SemiFunc.PlayerGetList())
                 {
                     string steamID = player ? SemiFunc.PlayerGetSteamID(player) : null;
                     if (string.IsNullOrEmpty(steamID)) continue;
                     stats.playerHealth[steamID] = 100 + stats.GetPlayerMaxHealth(steamID);
+                    healed++;
                 }
+                Plugin.Log.LogInfo($"Player health: {healed} player(s) start the mission at full health.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// RunManager.ChangeLevel picks the next level and then calls OnSceneSwitch,
+    /// which saves the run and sends the host's stats to everyone. That is the only
+    /// time they are sent, and each player loads their health from their own copy,
+    /// so a change made after ChangeLevel returns would only reach the host.
+    /// </summary>
+    [HarmonyPatch(typeof(SemiFunc), nameof(SemiFunc.OnSceneSwitch))]
+    internal static class SceneSwitchHealthPatch
+    {
+        [HarmonyPrefix]
+        private static void Prefix(bool _gameOver, bool _leaveGame)
+        {
+            if (_gameOver || _leaveGame || !Host.IsAuthority)
+            {
+                return;
+            }
+            try
+            {
+                PlayerHealthTweaks.BeforeStatsAreSent();
+            }
+            catch (Exception e)
+            {
+                Plugin.Log.LogError($"Player health on level change failed: {e}");
             }
         }
     }
