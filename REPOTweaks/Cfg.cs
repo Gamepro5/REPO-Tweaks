@@ -11,8 +11,9 @@ namespace REPOTweaks
     }
 
     /// <summary>
-    /// Every option is read at the moment it is used, so editing the .cfg file
-    /// (or an in-game config menu) takes effect during a match without a restart.
+    /// Every option is read at the moment it is used, so the in-game settings page
+    /// (<see cref="SettingsMenu"/>) and edits to the .cfg file take effect during a
+    /// match without a restart. New options need a row in SettingsMenu too.
     /// </summary>
     internal static class Cfg
     {
@@ -55,6 +56,13 @@ namespace REPOTweaks
         // 9. Player health
         internal static ConfigEntry<int> RespawnHealth;
         internal static ConfigEntry<bool> StartMissionsAtFullHealth;
+
+        // 10. Field of view
+        internal static ConfigEntry<int> FieldOfView;
+
+        // 11. Noise cancellation
+        internal static ConfigEntry<bool> NoiseCancellation;
+        internal static ConfigEntry<int> VoiceGatePercent;
 
         internal static void Bind(ConfigFile c)
         {
@@ -139,6 +147,20 @@ namespace REPOTweaks
             // saved "false" of an existing .cfg, so the new default needs a new name.
             StartMissionsAtFullHealth = c.Bind(playerHealth, "StartMissionsAtFullHealth", true,
                 "Everyone starts every mission at full health, including retries.");
+
+            const string view = "10. Field Of View";
+            FieldOfView = c.Bind(view, "FieldOfView", 70,
+                new ConfigDescription("Your vertical field of view in degrees. Vanilla is 70. Only affects you, and works without hosting.",
+                    new AcceptableValueRange<int>(50, 110)));
+
+            const string noise = "11. Noise Cancellation";
+            NoiseCancellation = c.Bind(noise, "Enabled", true,
+                "Remove background noise (keyboard, fans) from your microphone before other players hear it. " +
+                "Works without hosting, and the other players do not need the mod.");
+            VoiceGatePercent = c.Bind(noise, "VoiceGatePercent", 0,
+                new ConfigDescription("Also mute your microphone completely while the chance that you are speaking is below this. " +
+                    "0 = off. Try 60 if keyboard noise still gets through between sentences.",
+                    new AcceptableValueRange<int>(0, 95)));
 
             DropRetiredSettings(c);
         }

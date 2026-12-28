@@ -8,9 +8,11 @@ namespace REPOTweaks
     {
         private float nextLobbyTick;
 
+        private void OnApplicationQuit() => Plugin.SavePendingOptions();
+
         private void Update()
         {
-            Plugin.PollConfigReload();
+            Plugin.PollConfigFile();
 
             if (!RunManager.instance || !GameDirector.instance)
             {

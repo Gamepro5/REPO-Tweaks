@@ -70,6 +70,9 @@ jobs:
           $version = '${{ steps.version.outputs.version }}'
           New-Item -ItemType Directory -Force stage, dist | Out-Null
           Copy-Item prebuilt/REPOTweaks.dll, thunderstore/manifest.json, thunderstore/icon.png, README.md, CHANGELOG.md stage/
+          # RNNoise's license has to come with the DLL.
+          New-Item -ItemType Directory -Force stage/RNNoise | Out-Null
+          Copy-Item REPOTweaks/Rnnoise/COPYING stage/RNNoise/LICENSE.txt
           Compress-Archive -Path stage/* -DestinationPath "dist/Gamepro5-REPOTweaks-$version.zip"
           # Listed and hashed before the sums file exists, so it never hashes
           # itself while open for writing.

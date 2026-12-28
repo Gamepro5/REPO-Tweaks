@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using BepInEx;
+using BepInEx.Configuration;
 using BepInEx.Logging;
 using HarmonyLib;
 using UnityEngine;
@@ -12,14 +13,21 @@ namespace REPOTweaks
     {
         public const string Guid = "Gamepro5.REPOTweaks";
         public const string Name = "REPOTweaks";
-        public const string Version = "1.2.1";
+        public const string Version = "1.3.0";
 
         internal static ManualLogSource Log;
 
+        /// <summary>
+        /// Compare with "is null", never "== null": Unity reports a destroyed object
+        /// as null, and the settings must keep working after the game destroys
+        /// BepInEx's manager object.
+        /// </summary>
         private static Plugin instance;
         private FileSystemWatcher watcher;
         private volatile bool configChangedOnDisk;
         private float reloadAt;
+        private float saveAt;
+        private DateTime ownSaveTime;
 
         private void Awake()
         {
@@ -64,10 +72,55 @@ namespace REPOTweaks
             }
         }
 
-        /// <summary>Called from <see cref="Runner"/> on the main thread.</summary>
-        internal static void PollConfigReload()
+        /// <summary>
+        /// Change an option from the in-game settings page. It applies at once; the
+        /// file is written when the changes pause, not at every step of a slider.
+        /// </summary>
+        internal static void SetOption(ConfigEntryBase option, object value)
         {
-            if (instance == null) return;
+            ConfigFile file = option.ConfigFile;
+            bool saveOnSet = file.SaveOnConfigSet;
+            file.SaveOnConfigSet = false;
+            try
+            {
+                option.BoxedValue = value;
+            }
+            finally
+            {
+                file.SaveOnConfigSet = saveOnSet;
+            }
+            if (!(instance is null))
+            {
+                instance.saveAt = Time.realtimeSinceStartup + 0.5f;
+            }
+        }
+
+        /// <summary>Write changes made with <see cref="SetOption"/> that are not on disk yet.</summary>
+        internal static void SavePendingOptions()
+        {
+            if (instance is null || instance.saveAt <= 0f) return;
+            instance.saveAt = 0f;
+            try
+            {
+                instance.Config.Save();
+                instance.ownSaveTime = File.GetLastWriteTimeUtc(instance.Config.ConfigFilePath);
+            }
+            catch (Exception e)
+            {
+                Log.LogWarning($"Could not save the settings: {e.Message}");
+            }
+        }
+
+        /// <summary>Called from <see cref="Runner"/> on the main thread.</summary>
+        internal static void PollConfigFile()
+        {
+            if (instance is null) return;
+            if (instance.saveAt > 0f)
+            {
+                // Reloading now would undo the changes that are still to be saved.
+                if (Time.realtimeSinceStartup < instance.saveAt) return;
+                SavePendingOptions();
+            }
             if (instance.configChangedOnDisk)
             {
                 // Editors often write a file in several steps; wait for it to settle.
@@ -79,6 +132,10 @@ namespace REPOTweaks
                 instance.reloadAt = 0f;
                 try
                 {
+                    if (File.GetLastWriteTimeUtc(instance.Config.ConfigFilePath) == instance.ownSaveTime)
+                    {
+                        return; // The settings page wrote it; nothing new to read.
+                    }
                     instance.Config.Reload();
                     Log.LogInfo("Config reloaded from disk.");
                 }

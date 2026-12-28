@@ -3,9 +3,10 @@ using Photon.Pun;
 namespace REPOTweaks
 {
     /// <summary>
-    /// Everything in this mod runs on the host only. Clients need no copy of the
-    /// mod: the host drives them through RPCs the vanilla game already accepts
-    /// from the master client.
+    /// Everything that changes the match runs on the host only. Clients need no
+    /// copy of the mod: the host drives them through RPCs the vanilla game already
+    /// accepts from the master client. The personal options (field of view, noise
+    /// cancellation) do not go through here; they work for whoever installed the mod.
     /// </summary>
     internal static class Host
     {

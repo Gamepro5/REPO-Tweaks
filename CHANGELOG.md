@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0
+
+- You can change every option in the game now, in Settings > REPOTweaks.
+- Added an FOV slider (50 to 110, vanilla is 70).
+- Added noise cancellation for your mic. It's on by default.
+- FOV and noise cancellation work even if you aren't the host.
+- Fixed config file edits sometimes being ignored during a match.
+
 ## 1.2.1
 
 - Player health: everyone now starts missions at full health by default. The
